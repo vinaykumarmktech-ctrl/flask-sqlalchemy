@@ -49,3 +49,24 @@ def test_query_info(app: Flask) -> None:
     assert info.duration == info.end_time - info.start_time
     assert os.path.join("tests", "test_record_queries.py:") in info.location
     assert "(test_query_info)" in info.location
+
+def test_record_end_missing_context_attributes(app: Flask) -> None:
+    from types import SimpleNamespace
+    from flask_sqlalchemy.record_queries import _record_end
+
+    import typing as t
+    context = t.cast(
+        sa.engine.ExecutionContext,
+        SimpleNamespace(_fsa_start_time=0.0),
+    )
+
+    with app.app_context():
+        _record_end(context, statement="SELECT 1", parameters={"id": 1})
+        info_with_kwargs = get_recorded_queries()[-1]
+        assert info_with_kwargs.statement == "SELECT 1"
+        assert info_with_kwargs.parameters == {"id": 1}
+
+        _record_end(context)
+        info_without_kwargs = get_recorded_queries()[-1]
+        assert info_without_kwargs.statement is None
+        assert info_without_kwargs.parameters is None

@@ -106,10 +106,20 @@ def _record_end(context: sa.engine.ExecutionContext, **kwargs: t.Any) -> None:
     else:
         location = "<unknown>"
 
+    statement = getattr(context, "statement", None)
+
+    if statement is None:
+        statement = kwargs.get("statement")
+
+    parameters = getattr(context, "parameters", None)
+
+    if parameters is None:
+        parameters = kwargs.get("parameters")
+
     g._sqlalchemy_queries.append(
         _QueryInfo(
-            statement=context.statement,
-            parameters=context.parameters,
+            statement=statement,
+            parameters=parameters,
             start_time=context._fsa_start_time,  # type: ignore[attr-defined]
             end_time=perf_counter(),
             location=location,
